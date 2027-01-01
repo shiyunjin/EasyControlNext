@@ -1,5 +1,6 @@
 package com.shiyunjin.easycontrolnext.app.client;
 
+import android.app.Activity;
 import android.app.Dialog;
 import android.util.Pair;
 
@@ -31,8 +32,13 @@ public class Client {
   public Client(Device device) {
     if (allClient.containsKey(device.uuid)) return;
     this.device = device;
-    Pair<ItemLoadingBinding, Dialog> loading = ViewTools.createLoading(AppData.mainActivity);
-    loading.second.show();
+    Activity hostActivity = AppData.mainActivity;
+    Pair<ItemLoadingBinding, Dialog> loading = null;
+    if (hostActivity != null && !hostActivity.isFinishing() && !hostActivity.isDestroyed()) {
+      loading = ViewTools.createLoading(hostActivity);
+      loading.second.show();
+    }
+    Dialog loadingDialog = loading != null ? loading.second : null;
     // 连接
     clientStream = new ClientStream(device, bool -> {
       if (bool) {
@@ -48,7 +54,7 @@ public class Client {
         if (!isTempDevice && device.wakeOnConnect) clientController.handleAction("buttonWake", null, 0);
         if (!isTempDevice && device.lightOffOnConnect) clientController.handleAction("buttonLightOff", null, 2000);
       }
-      if (loading.second.isShowing()) loading.second.cancel();
+      ViewTools.safeCancelDialog(hostActivity, loadingDialog);
     });
   }
 
