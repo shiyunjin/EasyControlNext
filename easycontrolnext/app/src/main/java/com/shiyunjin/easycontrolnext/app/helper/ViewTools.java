@@ -91,6 +91,22 @@ public class ViewTools {
     return new Pair<>(loadingView, createDialog(context, false, loadingView.getRoot()));
   }
 
+  // 安全关闭弹窗
+  public static void safeCancelDialog(Context context, Dialog dialog) {
+    if (dialog == null) return;
+    AppData.uiHandler.post(() -> {
+      if (context instanceof Activity) {
+        Activity activity = (Activity) context;
+        if (activity.isFinishing() || activity.isDestroyed()) return;
+      }
+      if (!dialog.isShowing()) return;
+      try {
+        dialog.cancel();
+      } catch (IllegalArgumentException ignored) {
+      }
+    });
+  }
+
   // 创建纯文本卡片
   public static ItemTextBinding createTextCard(
     Context context,
